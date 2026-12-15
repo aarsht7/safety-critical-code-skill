@@ -1,32 +1,53 @@
 ---
 name: safety-critical-code-skill
-description: Apply Gerard Holzmann's Power of Ten rules when designing, implementing, modifying, or reviewing safety-critical or mission-critical code, especially embedded C. Use for bounded control flow and memory, defensive checks, analyzability, and evidence-based coding-rule reviews.
+description: Design, implement, or review code in any language using the Power of Ten for predictable control flow, bounded resources, defensive checks, and analyzability. Use for safety-critical or mission-critical software, or whenever a user requests strict reliability or Power of Ten rules.
 ---
 
-# Safety-critical code: the Power of Ten
+# Power of Ten code discipline
 
-Use this skill to make safety-critical code easier to analyze and verify. The baseline is Gerard J. Holzmann's [The Power of Ten](https://spinroot.com/gerard/pdf/P10.pdf), which primarily targets C. Apply all ten rules below to the stated C code scope. For detailed review evidence and examples, read [references/review-evidence.md](references/review-evidence.md).
+Apply the ten rules below to the requested code. The source is Gerard J. Holzmann's [The Power of Ten](https://spinroot.com/gerard/pdf/P10.pdf), written primarily for C. Preserve the C baseline; for other languages distinguish literal rules from explicit adaptations. Never claim that a language adaptation, a clean test run, or this skill alone establishes safety or certification.
+
+## Load only the relevant language
+
+1. Identify the language of the code actually in scope from the request, file content, and relevant build configuration. Do not infer the language of an ambiguous file such as a `.h` header from its extension alone.
+2. Read **only** the matching language reference below. If the task actually touches multiple languages, read one reference for each language in scope; a language merely present elsewhere in the repository is not in scope. Never read or concatenate all language references to choose one. Load a further language file only if new evidence makes it relevant.
+3. If the language is not listed, use the common rules and adapt them explicitly to its runtime and toolchain without opening an unrelated language reference. For a language-agnostic task, stay with the common rules. For a review needing more evidence guidance, read [review-evidence.md](references/review-evidence.md); it is shared, not a language profile.
+
+| Code language | Read only this reference |
+| --- | --- |
+| C | [c.md](references/c.md) |
+| C++ | [cpp.md](references/cpp.md) |
+| Rust | [rust.md](references/rust.md) |
+| Python | [python.md](references/python.md) |
+| JavaScript | [javascript.md](references/javascript.md) |
+| TypeScript | [typescript.md](references/typescript.md) |
+| Java | [java.md](references/java.md) |
+| C# | [csharp.md](references/csharp.md) |
+| Go | [go.md](references/go.md) |
+| Swift | [swift.md](references/swift.md) |
+| Kotlin | [kotlin.md](references/kotlin.md) |
+| PHP | [php.md](references/php.md) |
+| Ruby | [ruby.md](references/ruby.md) |
+| SQL | [sql.md](references/sql.md) |
+| Shell / Bash | [shell.md](references/shell.md) |
+| Ada / SPARK | [ada-spark.md](references/ada-spark.md) |
 
 ## Workflow
 
-1. Identify the safety-critical scope, language, target, lifecycle phases (especially initialization versus operation), project coding standard, relevant build configurations, and available verification tools. Inspect existing requirements and surrounding code before changing behavior. If an assumption affects a safety property, state it and identify the missing evidence.
-2. Apply the ten rules while designing or changing code. For a review, inspect the requested scope and its relevant callees, macros, and build variants; use the reference checklist to look for less obvious violations. Preserve traceability to the rule numbers.
-3. Run the strongest available project-approved compiler and static-analysis checks, plus tests relevant to the changed behavior and its failure paths. Inspect the results; searches and tests alone do not prove a static bound, an acyclic call graph, or absence of allocation. Record the commands, tool versions, configurations, and limitations that matter.
-4. Report material findings with file and line, rule number, consequence, and corrective action. Give a ten-rule status for the assessed scope: **pass** only with sufficient evidence; **violation** for an observed breach; **unverified** when evidence is missing; or **not applicable** only when the relevant construct is absent. Include justified deviations, unrun checks, and residual uncertainty. Do not equate an unreported finding with a pass.
+1. Establish the assessed scope, target, requirements, project rules, startup/operation boundary, build variants, and available tools. Inspect relevant callers and callees. State assumptions that affect safety or evidence.
+2. Apply the numbered baseline and the selected language profile. Check error paths, indirect calls, runtime/library behavior, and relevant execution configurations. Do not silently relax a rule because the language makes it inconvenient.
+3. Run relevant project-approved builds, analyzers, and tests, including boundary and failure cases. Record meaningful commands, versions, targets, results, and limitations. Tests and text searches alone do not prove a loop bound, call-graph acyclicity, or absence of allocation.
+4. Report material findings with file and line, rule number, consequence, and correction. For each of the ten rules, report **pass** only with sufficient evidence, **violation** for an observed breach, **unverified** when needed evidence is absent, or **not applicable** only when a specific construct truly does not exist. Mark language-specific equivalents as **adapted** and explain their evidence separately from literal C conformance. Include justified deviations, unrun checks, and unresolved assumptions.
 
-## Ten rules for C
+## Common baseline and original C rules
 
-1. **Simple control flow.** Do not use `goto`, `setjmp`, `longjmp`, or direct or indirect recursion. Keep the call graph acyclic and control flow easy to follow; an early return for an error is allowed.
-2. **Statically bounded loops.** Give each terminating loop a fixed, preset maximum number of iterations that a static checker can establish. A variable bound is acceptable only if the checker can prove it never exceeds the preset maximum. If work remains when that maximum is reached, take an explicit failure or recovery action. The paper's special case is an intentionally nonterminating loop, such as a scheduler: instead establish statically that it cannot terminate, and identify it as such. If a static check fails to prove the required property, report a rule violation; if the necessary check could not be run, mark the property unverified.
-3. **Fixed memory after initialization.** Do not dynamically allocate memory after initialization, including through libraries or runtime paths. Use fixed, preallocated storage and establish a bounded stack budget; examine transitive calls and error paths, not just obvious `malloc` calls.
-4. **Small functions.** Keep each function within one standard printed page, using one line per statement or declaration. About 60 lines is the paper's typical approximation, not a substitute for the one-page rule. Split long functions into coherent, verifiable units without obscuring control flow.
-5. **Meaningful assertions and recovery.** Maintain an average of at least two assertions per function across the assessed code. Use side-effect-free Boolean conditions to check meaningful assumptions, preconditions, postconditions, or invariants; do not pad the count with vacuous assertions. The paper treats an assertion that a static checker proves always true or always false as a violation. Define an explicit recovery action for failure, such as returning an error to the caller. Do not depend on assertions that a build can disable for essential input validation or recovery.
-6. **Minimal data scope.** Declare each data object at the narrowest scope that supports its purpose. Avoid reusing one object for unrelated purposes or exposing mutable state unnecessarily.
-7. **Check returns and parameters.** Check the return value of every non-void function at each call site, and validate parameters inside each function. Propagate or handle errors deliberately. The paper allows an explicitly discarded return value, such as `(void)call()`, where the response would properly be identical on success and failure; record this as a justified exception, with an explanation when the reason is not obvious.
-8. **Restrained preprocessing.** Limit the C preprocessor to includes and simple macros that expand to complete syntactic units. Do not use token pasting, variadic macros, or recursive macro calls. Flag and justify conditional compilation; beyond include guards it should be rare, typically no more than one or two directives across even a large project. Check every compiled variant that remains.
-9. **Restricted pointers.** Allow no more than one level of pointer dereferencing. Do not hide pointer dereferences in macros or typedefs. Do not use function pointers; if existing code uses them, flag the violation and the resulting uncertainty in call-graph analysis.
-10. **Warnings and static analysis.** From the start of development, build with the compiler's most pedantic supported warning settings and no warnings. Run at least one current static source analyzer every development day, preferably more than one, and require zero analyzer warnings. Investigate and rewrite confusing code even when a warning appears erroneous; do not quietly suppress or dismiss findings. If the tools, targets, configurations, or daily process cannot be verified, report that gap rather than claiming compliance.
-
-## Other languages and project standards
-
-The original rules are C-oriented. For another language, preserve the original rule numbers, identify which C constructs are absent, and separately describe any language-specific adaptation—for example, bounded iteration, predictable allocation, explicit error handling, or analyzable dispatch. Do not silently call an adaptation literal compliance with the C rules. A project standard may add stricter requirements; identify conflicts and deviations for the project's designated authority to resolve. Rule adherence supports analysis but does not by itself establish system safety or certification.
+1. **Simple control flow.** The C rule prohibits `goto`, `setjmp`, `longjmp`, and direct or indirect recursion. Keep call graphs acyclic and flow analyzable; early error returns are allowed. In another language map nonlocal control flow and indirect calls explicitly.
+2. **Statically bounded loops.** Give each terminating loop a fixed, preset upper bound a static checker can establish. If work remains at the cap, take an explicit recovery action. For an intentionally nonterminating loop, such as a scheduler, establish statically that it cannot terminate instead. A failed static proof of the required property is a rule violation; if the check was not available or run, mark it unverified.
+3. **Fixed memory after initialization.** Do not dynamically allocate after initialization, including in runtime, libraries, and failure paths. Bound stack and preallocated memory. A managed runtime is not exempt: identify known allocation as a deviation and unknown behavior as unverified, rather than assuming compliance.
+4. **Small functions.** Limit each function to one standard printed page with one line per statement or declaration. About 60 lines is the paper's typical approximation, not the actual definition.
+5. **Assertions and recovery.** Average at least two meaningful assertions per function across the assessed code. Conditions must be side-effect-free Boolean tests; the paper treats assertions statically provable always true or always false as violations. Define explicit failure recovery, such as an error return. Do not rely on removable assertions for essential validation.
+6. **Minimal scope.** Declare data objects at the smallest practical scope and avoid reusing one object for unrelated purposes or exposing mutable state unnecessarily.
+7. **Check returns and parameters.** Check every non-void function return at each call and validate parameters inside each function. Propagate or handle errors. The paper permits an explicit discard, such as C `(void)call()`, only when success and failure should receive the same response; document the justification, particularly when non-obvious.
+8. **Restrained preprocessing.** The C preprocessor is limited to includes and simple macros expanding to complete syntactic units; prohibit token pasting, variadic macros, and recursive macro calls. Flag and justify conditional compilation; beyond include guards it should be rare, typically no more than one or two directives even in a large project. Check remaining variants. If the C preprocessor is absent, mark that literal construct not applicable and separately analyze analogous mechanisms when relevant.
+9. **Restricted pointers.** For C, allow at most one level of pointer dereference, do not hide dereferences in macros or typedefs, and prohibit function pointers. For other languages, distinguish actual pointers/function pointers from analogous references, callbacks, and dynamic dispatch; do not claim literal C conformance from an analogy.
+10. **Warnings and static analysis.** From the first day, compile with the most pedantic supported warning settings and zero warnings. Run at least one current static source analyzer each development day, preferably more than one, with zero warnings. Investigate and rewrite confusing code even when a warning seems erroneous; do not quietly suppress findings. If a language lacks an equivalent compiler or the daily process is unverified, label the adaptation or gap explicitly.

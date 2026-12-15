@@ -1,21 +1,39 @@
 # Safety-Critical Code Skill
 
-An agent skill for applying and reviewing Gerard J. Holzmann's [The Power of Ten: Rules for Developing Safety Critical Code](https://spinroot.com/gerard/pdf/P10.pdf). It translates all ten rules into actionable instructions, with a checklist for review evidence and common failure cases. The original paper primarily targets C; the skill distinguishes literal C rules from adaptations for other languages.
+A portable agent skill for designing and reviewing code using Gerard J. Holzmann's [The Power of Ten](https://spinroot.com/gerard/pdf/P10.pdf). It preserves the paper's C-oriented rules and explains how to assess their intent in other languages without presenting an adaptation as literal C compliance.
 
-## Use with an agent
+## Focused language context
 
-Clone this repository into a folder named `safety-critical-code-skill`:
+The shared [SKILL.md](SKILL.md) contains the ten rules and routes the agent to a single language reference for each language actually involved in the task. The profiles cover C, C++, Rust, Python, JavaScript, TypeScript, Java, C#, Go, Swift, Kotlin, PHP, Ruby, SQL, shell/Bash, and Ada/SPARK. For another language, the agent uses the shared rules and states its adaptations without reading unrelated profiles. The separate [review checklist](references/review-evidence.md) is optional shared guidance.
+
+The skill directs agents not to load all language files. Hosts control how skills and references enter context, so actual loading and instruction following depend on the agent implementation and configuration.
+
+## Install for an agent
+
+Clone the entire repository into the appropriate skills directory **of the project you want the agent to work on**. The folder name must remain `safety-critical-code-skill`. For example, for Codex:
 
 ```sh
-git clone https://github.com/aarsht7/safety-critical-code-skill.git safety-critical-code-skill
+mkdir -p .agents/skills
+git clone https://github.com/aarsht7/safety-critical-code-skill.git .agents/skills/safety-critical-code-skill
 ```
 
-Place the folder in your agent's configured skills directory or otherwise configure it to load the folder. Skill discovery and installation paths vary by agent. An agent without native skill discovery can be given both [SKILL.md](SKILL.md) and [the review evidence checklist](references/review-evidence.md) as task instructions.
+Other clients use their own documented project paths. Substitute the corresponding parent directory in the command above:
 
-Example request:
+| Agent | Project skills parent | Official documentation |
+| --- | --- | --- |
+| Codex | `.agents/skills/` | [Codex skills](https://learn.chatgpt.com/docs/build-skills) |
+| Claude Code | `.claude/skills/` | [Claude Code skills](https://code.claude.com/docs/en/skills) |
+| Gemini CLI | `.gemini/skills/` | [Gemini CLI skills](https://geminicli.com/docs/cli/skills/) |
+| OpenCode | `.opencode/skills/` | [OpenCode skills](https://opencode.ai/docs/skills/) |
+| GitHub Copilot CLI | `.github/skills/` | [Copilot CLI skills](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) |
+| Cursor / Grok Build Agents Window | `.cursor/skills/` | [Agent skills](https://cursor.com/docs/context/skills) |
 
-> Use the safety-critical-code-skill to review this embedded C code. Identify each applicable rule, cite evidence, and report checks you could not verify.
+A clone inside another Git project is a nested repository. To version the skill with that project, follow the project’s convention for submodules or copy the skill files without the nested `.git` directory.
 
-The skill covers design, implementation, and review. It asks agents to report deviations and missing evidence instead of assuming that passing tests or a clean search proves compliance. `agents/openai.yaml` provides optional interface metadata for compatible OpenAI agents; the core instructions are in `SKILL.md`.
+These are project paths; personal, cloud, and SDK setups can differ. Follow the relevant client's documentation for discovery, activation, permissions, and cloud availability. A language model does not automatically gain access to files just because it comes from a listed provider. On a host without skill discovery, provide `SKILL.md` and the one relevant file in `references/` as task instructions; include the shared review checklist only if needed. The optional `agents/openai.yaml` supplies OpenAI-specific interface metadata and is not required by other hosts.
 
-Applying these rules alone does not establish that a system is safe or certified. Follow the project's requirements, toolchain, and assurance process as well.
+Example prompt:
+
+> Use safety-critical-code-skill to review this Rust code. Load only the Rust reference, cite evidence for findings, and identify checks you could not verify.
+
+This skill supports review and analysis; applying its rules alone does not establish system safety or certification.

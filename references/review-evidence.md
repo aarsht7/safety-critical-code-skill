@@ -1,26 +1,18 @@
-# Review evidence for the Power of Ten
+# Review evidence shared by all languages
 
-Use this checklist alongside the rules in `SKILL.md`. Assess the selected code and relevant transitive behavior; a single matching search is a starting point, not a proof.
+Use with the common rules and only the profile for each language actually in scope. Evidence must cover relevant callees, runtime behavior, targets, and configurations. A search result or passing test is a lead, not a proof.
 
-| Rule | Evidence to seek and common pitfalls |
+| Rule | Evidence and review questions |
 | --- | --- |
-| 1 | Examine source and the resolved call graph, including callbacks, library calls, and all relevant build variants. Search for direct and mutual recursion, `goto`, `setjmp`, and `longjmp`. An unresolvable indirect call prevents an acyclic-call-graph claim. |
-| 2 | For each loop, identify its constant or statically provable maximum, including nested loops and retries; check counter overflow and the failure path when the limit is reached. A timeout alone does not establish an iteration bound. For an intentionally endless loop, establish nontermination instead; a possible `break`, return, or unhandled exit path defeats that claim. An unprovable required loop property is a rule violation. |
-| 3 | Identify the initialization/operation boundary. Trace allocation and deallocation through project code, libraries, logging, and error paths; verify that no allocation occurs during operation. Check static storage and worst-case stack use, including interrupts and bounded call depth, against the target's memory budget. |
-| 4 | Inspect each function in the paper's one-statement/declaration-per-line format. Record functions exceeding one printed page; approximately 60 lines is a screening heuristic rather than an exact proof. |
-| 5 | Count meaningful assertions and functions in the assessed scope, then compute assertions divided by functions; the paper specifies an average, not two assertions in every individual function. Check that Boolean conditions have no side effects, are not statically always true or false, and lead to explicit recovery. Check production build behavior and distinguish assertion failures from routine validation of untrusted input. |
-| 6 | Check variable, object, and mutable-state visibility and lifetime; move declarations inward where practical. Note unrelated uses of the same object. |
-| 7 | Inspect every non-void call and every function's parameter validation, including library and cleanup calls. For an explicit `(void)` discard, verify and document why the same action is correct on both success and failure; an unexplained discard is not evidence of compliance. |
-| 8 | Inspect expanded macros and conditional-compilation sites. Look for `##`, variadic and recursive macros, and expansions that are fragments rather than complete syntactic units. Account for include guards separately; justify other conditional directives and assess all resulting build variants. |
-| 9 | Inspect pointer types and accesses for multiple levels of dereferencing, dereferences hidden by macros or typedefs, and function-pointer use. Consider effects on the call graph and on static analysis. |
-| 10 | Capture compiler and analyzer names, versions, commands, enabled warnings, target/build variants, and results. Establish whether analysis runs each development day; one clean run is not proof of the recurring process. Missing tools, unchecked variants, suppressed warnings, and unexamined diagnostics are gaps, not clean results. |
+| 1 | Examine source and resolved call graphs, including callbacks and library calls, for recursion and nonlocal flow. Flag unresolved indirect calls as a proof gap. |
+| 2 | For each loop, identify the preset maximum and static proof; inspect nested loops, counter overflow, retries, and behavior when the cap is reached. A timeout alone is not an iteration proof. For an intentional endless loop prove nontermination; exits defeat it. |
+| 3 | Identify the initialization/operation boundary. Trace allocations through all operational paths, libraries, runtimes, logging, and errors; account for stack/interrupt use and the target memory budget. Absence of an explicit allocator call proves little in a managed runtime. |
+| 4 | Inspect functions in one-statement/declaration-per-line format against one printed page. Around 60 lines is a screening heuristic. |
+| 5 | Divide meaningful assertions by functions in the assessed scope; the paper specifies an average, not two in every function. Check side effects, static vacuity, recovery, release-build behavior, and separate validation of untrusted input. |
+| 6 | Check object visibility, lifetime, mutable state, and reuse for unrelated purposes. |
+| 7 | Examine call results and parameter validation, including library and cleanup paths. A deliberate discard needs evidence that the same response is correct on success and failure. Adapt the meaning of non-void only explicitly for the language. |
+| 8 | For C preprocessing examine macros, includes, conditional directives, and every affected build variant. For an absent C preprocessor say so; separately inspect analogous language mechanisms rather than treating them as the same rule. |
+| 9 | For C inspect dereference depth, hidden dereferences, and function pointers. For other languages distinguish literal pointers from references or callbacks; inspect unresolved dispatch as an analyzability issue. |
+| 10 | Capture tool versions, commands, enabled warnings, targets, results, and evidence of daily analysis. A single clean run does not establish a recurring process. Missing tools, unchecked variants, suppression, and unexamined diagnostics are gaps. |
 
-## Review scenarios
-
-- A loop that stops when a packet arrives but has no provable iteration cap violates rule 2, even if a test happened to finish. A retry limit must also have a defined exhaustion response.
-- An operational error path that calls a library routine which allocates violates rule 3 even when the main path uses only preallocated buffers.
-- A two-function call cycle violates rule 1 even if neither function calls itself directly. A function pointer also violates rule 9 and may prevent proving rule 1.
-- A function returning an error code that is cast to `void` needs the rule 7 exception rationale; an unchecked failure with a different required response is a violation.
-- A successful compilation with a warning disabled, or a single clean analyzer run with no evidence of daily analysis, does not establish rule 10 compliance.
-
-When documenting a finding, identify the code location, applicable rule, concrete evidence, practical consequence, and proposed correction. State separately which properties were not established and which language-specific rules truly do not apply.
+For every issue identify location, rule, evidence, consequence, and correction. Report unproven properties, deliberate deviations, language-specific adaptations, and genuinely absent constructs separately.
