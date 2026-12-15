@@ -1,0 +1,4 @@
+interface:
+  display_name: "Safety-Critical Code"
+  short_description: "Apply and review the Power of Ten rules"
+  default_prompt: "Use $safety-critical-code-skill to develop or review this safety-critical code."
